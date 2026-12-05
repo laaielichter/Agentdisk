@@ -72,7 +72,7 @@ On Windows you can run `.\scripts\install.ps1` instead. Check it works: `agentdi
 
 | Command | What it does | Changes disk? |
 |---|---|---|
-| `scan [-p dir]` | Agent and tool data, worktrees, build folders | No |
+| `scan [-p dir] [--compare file]` | Agent and tool data, worktrees, build folders, and changes since a saved scan | No |
 | `explain <dir>` | What a folder is, who made it, may it be cleaned, and why | No |
 | `size <dir>` | Size, size on disk, freed if deleted | No |
 | `advise [-p dir]` | Shared stores (pnpm, uv), duplicates, caches, Docker/WSL disks, agent settings | No |
@@ -91,6 +91,23 @@ Every read command has `--json`. See the [JSON formats and examples](docs/json.m
 Save your projects folder once with `agentdisk config --init`.
 The fast `check` also uses configured adapter folders and the `min_free_gb` and
 `max_worktrees` warning limits (both default to 20). Its CLI flags override those limits.
+
+## See what grew
+
+Save a snapshot, then compare a later scan of the same folders:
+
+```sh
+agentdisk scan -p ./projects --json > last.json
+agentdisk scan -p ./projects --compare last.json
+```
+
+With Windows PowerShell 5.1, save the snapshot as UTF-8:
+
+```powershell
+agentdisk scan -p .\projects --json | Out-File last.json -Encoding utf8
+```
+
+The comparison shows changes in free space and summary totals, plus the ten largest item changes by allocated size. Add `--json` for a `changes` object that scripts can read.
 
 ## What is safe to clean
 
