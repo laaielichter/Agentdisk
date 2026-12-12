@@ -639,6 +639,84 @@ fn scan_keeps_valid_roots_and_the_missing_folder_warning() {
 }
 
 #[test]
+fn scan_compares_user_saved_snapshot_without_writing() {
+    use agentdisk_core::json;
+    let h = tmp("scan-compare-with-a-long-path-that-must-not-be-abbreviated");
+    let transcripts = h.join(".claude").join("projects");
+    fs::create_dir_all(&transcripts).unwrap();
+    fs::write(transcripts.join("first.jsonl"), "example").unwrap();
+    let (code, initial, err) = run(&h, &["scan", "--json"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(json::parse(&initial).unwrap().get("changes").is_none());
+    let file = h.join("last.json");
+    let saved = format!("\u{feff}{initial}");
+    fs::write(&file, &saved).unwrap();
+    fs::write(transcripts.join("second.jsonl"), vec![0x5a; 1024 * 1024]).unwrap();
+    let path = file.to_str().unwrap();
+    let (code, output, err) = run(&h, &["scan", "--compare", path]);
+    assert_eq!(code, 0, "{err}");
+    let (report, changes) = output.split_once("CHANGES").unwrap();
+    // Agent paths keep the spelling of HOME or USERPROFILE, including Windows short names.
+    let full_path = agentdisk_core::paths::display(&transcripts);
+    assert!(report.contains(&full_path), "{report}");
+    assert!(changes.contains(&full_path), "{changes}");
+    assert!(
+        changes.contains("Free space") && changes.contains("grown"),
+        "{changes}"
+    );
+    assert!(changes.contains("Claude Code transcripts"), "{changes}");
+    let (code, output, err) = run(&h, &["scan", "--compare", path, "--full-paths"]);
+    assert_eq!(code, 0, "{err}");
+    let (report, changes) = output.split_once("CHANGES").unwrap();
+    assert!(report.contains(&full_path), "{report}");
+    assert!(changes.contains(&full_path), "{changes}");
+    let (code, output, err) = run(&h, &["scan", "--json", "--compare", path]);
+    assert_eq!(code, 0, "{err}");
+    let parsed = json::parse(&output).unwrap();
+    let items = parsed
+        .get("changes")
+        .unwrap()
+        .get("items")
+        .unwrap()
+        .as_arr()
+        .unwrap();
+    assert!(items
+        .iter()
+        .any(
+            |item| item.get("label").and_then(|v| v.as_str()) == Some("Claude Code transcripts")
+                && item.get("status").and_then(|v| v.as_str()) == Some("grown")
+        ));
+    assert_eq!(fs::read_to_string(&file).unwrap(), saved);
+    assert!(
+        !h.join("agentdisk").exists(),
+        "comparison must only read its inputs"
+    );
+    fs::remove_dir_all(h).unwrap();
+}
+
+#[test]
+fn scan_rejects_missing_invalid_and_incompatible_comparisons() {
+    let h = tmp("bad-comparison");
+    let file = h.join("snapshot.json");
+    let path = file.to_str().unwrap();
+    for (contents, reason) in [
+        (None, "cannot read"),
+        (Some("{broken"), "invalid JSON"),
+        (Some(r#"{"schema_version":2}"#), "schema_version"),
+        (Some(r#"{"schema_version":1.5}"#), "schema_version"),
+    ] {
+        if let Some(contents) = contents {
+            fs::write(&file, contents).unwrap();
+        }
+        let (code, out, err) = run(&h, &["scan", "--compare", path]);
+        assert_eq!(code, 2, "{err}");
+        assert!(out.is_empty() && err.contains(reason), "{out} {err}");
+    }
+    assert!(!h.join("agentdisk").exists());
+    fs::remove_dir_all(h).unwrap();
+}
+
+#[test]
 fn apply_and_purge_refuse_without_a_terminal() {
     let h = tmp("apply");
     let (code, _, _) = run(&h, &["plan"]);

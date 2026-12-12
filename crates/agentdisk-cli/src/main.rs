@@ -5,7 +5,7 @@ use agentdisk_core::json::Value;
 use agentdisk_core::paths::display;
 use agentdisk_core::scan::{self, ScanOptions};
 use agentdisk_core::size::{self, human};
-use agentdisk_core::{adapters, advise, check, compact, config, explain, mcp, VERSION};
+use agentdisk_core::{adapters, advise, check, compact, compare, config, explain, mcp, VERSION};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -221,16 +221,43 @@ fn full_paths(args: &Args) -> bool {
 }
 
 fn cmd_scan(rest: &[String]) -> Result<ExitCode, CliError> {
-    let a = parse(rest, SCAN_FLAGS, &["json", "no-agents", "full-paths"])?;
+    let mut valued = SCAN_FLAGS.to_vec();
+    valued.push("compare");
+    let a = parse(rest, &valued, &["json", "no-agents", "full-paths"])?;
     if a.has("help") {
-        outln!("agentdisk scan [-p <dir>]... [--json] [--depth N] [--threads N] [--adapters <dir>] [--no-agents] [--full-paths]\n\nRead-only report of agent data, worktrees and dependency/build folders.\nWithout -p it scans agent folders only (plus `projects` from config).")?;
+        outln!("agentdisk scan [-p <dir>]... [--json] [--compare <previous-scan.json>] [--depth N] [--threads N] [--adapters <dir>] [--no-agents] [--full-paths]\n\nRead-only report of agent data, worktrees and dependency/build folders.\nWithout -p it scans agent folders only (plus `projects` from config).")?;
         return Ok(ExitCode::SUCCESS);
     }
     no_positionals(&a, Some("-p"))?;
+    let previous = a
+        .one("compare")
+        .map(|path| {
+            let contents = std::fs::read_to_string(path)
+                .map_err(|e| format!("cannot read comparison file '{path}': {e}"))?;
+            agentdisk_core::json::parse(contents.strip_prefix('\u{feff}').unwrap_or(&contents))
+                .map_err(|e| format!("invalid JSON in comparison file '{path}': {e}"))
+        })
+        .transpose()?;
     let cfg = config::load();
     print_warnings(&cfg);
     let r = scan::run(&scan_options(&a, &cfg)?);
-    if a.has("json") {
+    if let Some(previous) = previous {
+        let mut snapshot = scan::to_json(&r);
+        let changes = compare::compare(&previous, &snapshot)?;
+        if a.has("json") {
+            if let Value::Obj(fields) = &mut snapshot {
+                fields.push(("changes".into(), changes.to_json()));
+            }
+            outln!("{}", snapshot.pretty())?;
+        } else {
+            let show_full_paths = full_paths(&a);
+            out!(
+                "{}{}",
+                scan::render_with_paths(&r, show_full_paths),
+                changes.render(show_full_paths)
+            )?;
+        }
+    } else if a.has("json") {
         outln!("{}", scan::to_json(&r).pretty())?;
     } else {
         out!("{}", scan::render_with_paths(&r, full_paths(&a)))?;
