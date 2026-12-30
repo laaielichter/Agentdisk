@@ -1,0 +1,30 @@
+id = "warp"
+name = "Warp"
+vendor = "Warp"
+docs = ["https://docs.warp.dev/terminal/sessions/session-data"]
+policy = "No documented cleanup for saved workflows, sessions and settings."
+processes = ["warp", "warp.exe", "warp-terminal"]
+verified = "unverified"
+
+[[path]]
+id = "data"
+path = "{home}/.warp"
+class = "user-data"
+documented = false
+note = "Settings, workflows, themes and saved session state."
+platforms = ["macos", "linux"]
+
+[[path]]
+id = "logs"
+path = "{home}/.warp/logs"
+class = "regenerable"
+documented = false
+platforms = ["macos", "linux"]
+
+[[path]]
+id = "data"
+path = "{appdata}/warp"
+class = "user-data"
+documented = false
+note = "Settings, workflows and saved session state."
+platforms = ["windows"]
