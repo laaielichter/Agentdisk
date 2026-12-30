@@ -2,6 +2,7 @@
 
 use crate::adapters::{self, Adapter, Class, Kind};
 use crate::git;
+use crate::jj;
 use crate::json::Value;
 use crate::paths::{self, canon, display, slashed};
 use crate::projects::{self, EcoRule};
@@ -56,6 +57,8 @@ pub struct WorktreeItem {
     pub locked: bool,
     pub prunable: bool,
     pub orphan: bool,
+    /// Jujutsu workspace: listed, never planned.
+    pub jj: bool,
     /// Files changed or untracked (`None` = unknown).
     pub dirty: Option<usize>,
     pub lockfile: Option<(String, u64)>,
@@ -223,12 +226,37 @@ pub fn run(opts: &ScanOptions) -> Report {
     }
     let mut seen_repo = HashSet::new();
     let mut seen_wt: HashSet<String> = HashSet::new();
+    let jj_ws: Vec<jj::Workspace> = scan.jj.iter().filter_map(|d| jj::workspace_at(d)).collect();
+    let jj_paths: HashSet<String> = jj_ws.iter().map(|w| key(&w.path)).collect();
+    for ws in jj_ws.iter().filter(|w| !w.is_main) {
+        if !seen_wt.insert(key(&ws.path)) {
+            continue;
+        }
+        report.worktrees.push(WorktreeItem {
+            path: ws.path.clone(),
+            repo: ws.repo.clone(),
+            agent: "jj".into(),
+            head: None,
+            branch: None,
+            locked: false,
+            prunable: false,
+            orphan: false,
+            jj: true,
+            dirty: None,
+            lockfile: lockfile(&ws.path),
+            totals: size::measure(&ws.path, opts.threads).unwrap_or_default(),
+        });
+    }
     for repo in repo_roots {
         if !seen_repo.insert(key(&repo)) {
             continue;
         }
         for w in git::worktrees(&repo) {
-            if w.is_main || w.bare || !seen_wt.insert(key(&w.path)) {
+            if w.is_main
+                || w.bare
+                || jj_paths.contains(&key(&w.path))
+                || !seen_wt.insert(key(&w.path))
+            {
                 continue;
             }
             let exists = w.path.exists();
@@ -252,6 +280,7 @@ pub fn run(opts: &ScanOptions) -> Report {
                 locked: w.locked,
                 prunable: w.prunable || !exists,
                 orphan: false,
+                jj: false,
                 totals,
             });
         }
@@ -271,6 +300,7 @@ pub fn run(opts: &ScanOptions) -> Report {
             locked: false,
             prunable: false,
             orphan: true,
+            jj: false,
             dirty: None,
         });
     }
@@ -341,7 +371,9 @@ pub fn summary(r: &Report) -> Summary {
     }
     for w in &r.worktrees {
         s.worktrees += w.totals.allocated_bytes;
-        s.worktree_reclaim += w.totals.reclaimable_bytes;
+        if !w.jj {
+            s.worktree_reclaim += w.totals.reclaimable_bytes;
+        }
     }
     for e in r.eco.iter().filter(|e| e.worktree.is_none()) {
         s.eco_outside += e.totals.allocated_bytes;
@@ -352,6 +384,9 @@ pub fn summary(r: &Report) -> Summary {
 
 fn wt_status(w: &WorktreeItem) -> String {
     let mut st = Vec::new();
+    if w.jj {
+        st.push("jujutsu".to_string());
+    }
     if w.orphan {
         st.push("orphan".to_string());
     }
@@ -499,7 +534,11 @@ pub fn render_view(r: &Report, view: &View) -> String {
                     w.branch.clone().unwrap_or_else(|| "-".into()),
                     util::age(w.totals.idle_days(now)),
                     human(w.totals.allocated_bytes),
-                    human(w.totals.reclaimable_bytes),
+                    if w.jj {
+                        "-".to_string()
+                    } else {
+                        human(w.totals.reclaimable_bytes)
+                    },
                     wt_status(w),
                     util::table_path(&w.path, 50, full_paths),
                 ]
@@ -676,6 +715,7 @@ pub fn to_json_view(r: &Report, view: &View) -> Value {
                 ("path", display(&w.path).into()),
                 ("repo", w.repo.as_ref().map(|p| display(p)).into()),
                 ("agent", w.agent.as_str().into()),
+                ("vcs", if w.jj { "jj" } else { "git" }.into()),
                 ("head", w.head.clone().into()),
                 ("branch", w.branch.clone().into()),
                 ("locked", w.locked.into()),
@@ -802,6 +842,7 @@ mod tests {
             locked: false,
             prunable: false,
             orphan: false,
+            jj: false,
             dirty: None,
             lockfile: None,
             totals: totals(allocated_bytes, reclaimable_bytes),

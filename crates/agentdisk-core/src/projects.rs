@@ -372,6 +372,8 @@ pub struct ProjectScan {
     pub repos: Vec<PathBuf>,
     /// Folders with a `.git` file (linked worktrees).
     pub linked: Vec<PathBuf>,
+    /// Folders with a `.jj` directory (Jujutsu workspaces).
+    pub jj: Vec<PathBuf>,
     pub eco: Vec<EcoDir>,
 }
 
@@ -426,6 +428,9 @@ pub fn walk(roots: &[PathBuf], max_depth: usize) -> ProjectScan {
                     scan.linked.push(dir.clone());
                 }
             }
+            if name == ".jj" && ft.is_dir() {
+                scan.jj.push(dir.clone());
+            }
             if ft.is_dir() && !ft.is_symlink() {
                 subdirs.push(name.clone());
             }
@@ -463,6 +468,7 @@ pub fn walk(roots: &[PathBuf], max_depth: usize) -> ProjectScan {
     }
     scan.repos.sort();
     scan.linked.sort();
+    scan.jj.sort();
     scan.eco.sort_by(|a, b| a.path.cmp(&b.path));
     scan
 }

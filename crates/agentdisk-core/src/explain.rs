@@ -6,6 +6,7 @@ use crate::advise;
 use crate::cleanup;
 use crate::config;
 use crate::git;
+use crate::jj;
 use crate::json::Value;
 use crate::paths::{self, canon, display};
 use crate::projects;
@@ -170,8 +171,45 @@ pub fn explain(path: &Path) -> Result<Explanation, String> {
         };
     }
 
-    // 2. Git: main repository or linked worktree.
-    if p.join(".git").is_dir() {
+    // 2. Jujutsu workspaces, then Git: main repository or linked worktree.
+    if let Some(ws) = p
+        .join(".jj")
+        .is_dir()
+        .then(|| jj::workspace_at(&p))
+        .flatten()
+    {
+        if ws.is_main {
+            facts.push(
+                "This is a main Jujutsu (jj) repository. agentdisk never removes repositories."
+                    .into(),
+            );
+            verdict = Verdict::Keep("main repository".into());
+        } else {
+            facts.push("This is a Jujutsu (jj) workspace.".into());
+            owner.get_or_insert("jj".into());
+            if let Some(r) = &ws.repo {
+                facts.push(format!("Repository: {}", display(r)));
+            }
+            let item = WorktreeItem {
+                path: p.clone(),
+                repo: ws.repo.clone(),
+                agent: "jj".into(),
+                head: None,
+                branch: None,
+                locked: false,
+                prunable: false,
+                orphan: false,
+                jj: true,
+                dirty: None,
+                lockfile: None,
+                totals,
+            };
+            verdict = match cleanup::check_worktree(&item, now, cfg.worktree_days) {
+                Ok(r) => Verdict::Cleanable(r),
+                Err(r) => Verdict::Keep(r),
+            };
+        }
+    } else if p.join(".git").is_dir() {
         facts.push("This is a main git repository. agentdisk never removes repositories.".into());
         verdict = Verdict::Keep("main repository".into());
     } else if let Some(wt) = worktree_root(&p) {
@@ -205,6 +243,7 @@ pub fn explain(path: &Path) -> Result<Explanation, String> {
                         locked: w.locked,
                         prunable: w.prunable,
                         orphan: false,
+                        jj: false,
                         lockfile: None,
                         totals,
                     };
@@ -220,6 +259,14 @@ pub fn explain(path: &Path) -> Result<Explanation, String> {
                 "Inside the git worktree {} (made by {agent}).",
                 display(&wt)
             ));
+        }
+    } else if let Some(ws) = p.ancestors().skip(1).find(|a| a.join(".jj").is_dir()) {
+        facts.push(format!(
+            "Inside the Jujutsu (jj) workspace {}. agentdisk never plans a Jujutsu workspace.",
+            display(ws)
+        ));
+        if verdict == Verdict::Unknown {
+            verdict = Verdict::Keep("part of a Jujutsu workspace".into());
         }
     }
 

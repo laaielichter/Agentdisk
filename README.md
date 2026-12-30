@@ -172,6 +172,7 @@ Use `keep = ["{home}/Projects/*/Library"]` in `config.toml` to keep folders visi
 | Kind | Planned when… | Never when… |
 |---|---|---|
 | Agent worktrees | clean, idle 7+ days, unlocked, commits on a branch | uncommitted or untracked files, ignored files that are not build output (like `.env`), locked, main worktree |
+| Jujutsu (jj) workspaces | — | **always listed in `scan` with their repository and size, never planned**: jj saves the working copy in a commit by itself, so agentdisk cannot check what is uncommitted |
 | Build folders ([full list and markers](docs/build-folders.md)) | marker file present, git-ignored, idle for `build_days` (14 days by default) | tracked by git, its editor is running (Godot, Unity, Unreal), all files shared via hardlinks |
 | Agent logs and caches | marked regenerable, idle for `worktree_days` (7 days by default), agent not running | — |
 | Transcripts, checkpoints, memories, settings, models, SDK downloads | — | **always reported, never planned** |

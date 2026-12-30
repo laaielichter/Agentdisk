@@ -16,6 +16,7 @@ pub mod config;
 pub mod explain;
 pub mod fit;
 pub mod git;
+pub mod jj;
 pub mod json;
 pub mod mcp;
 pub mod paths;

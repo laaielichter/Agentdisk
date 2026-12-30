@@ -13,9 +13,9 @@ Read object fields by name and allow additional fields. Version 1 of each object
 `tool` and `version` identify the binary. `generated` is the report time. Each row below contains a `totals` object with the measurement fields described under `size`.
 
 - `agents` lists adapter IDs, agent names, descriptions (`what`), paths, data classes, whether the path is documented or nested, and an optional note.
-- `worktrees` lists paths, repository and agent, Git HEAD and branch, locked/prunable/orphan status, the dirty-file count and the detected lockfile. Git details can be null.
+- `worktrees` lists paths, repository, agent and `vcs` (`git` or `jj`), Git HEAD and branch, locked/prunable/orphan status, the dirty-file count and the detected lockfile. Git details can be null. Jujutsu workspaces have `vcs: "jj"`, `agent: "jj"`, and null `head`, `branch` and `dirty_files`; agentdisk lists them but never plans them.
 - `build_folders` lists the path, folder name, ecosystem, project root, enclosing worktree if any, and rebuild instructions.
-- `summary` reports allocated agent data by class, allocated and reclaimable worktree and project build bytes, and free and total disk space. Project build totals exclude folders already counted in worktrees.
+- `summary` reports allocated agent data by class, allocated and reclaimable worktree and project build bytes, and free and total disk space. Project build totals exclude folders already counted in worktrees. Jujutsu workspaces count in `worktree_bytes` but never in `worktree_reclaimable_bytes` because they are never planned.
 - `policies` maps adapter IDs to policy descriptions. `warnings` lists problems encountered during the scan.
 - `omitted` is only there with `--top` or `--min-mb` (MCP: `limit`, `min_mb`): for `agents`, `worktrees` and `build_folders`, the `count` and `allocated_bytes` of the rows left out. `summary` always counts everything.
 - `changes` is only there with `--compare`: `since` (time of the earlier scan), `summary` with `before_bytes`, `after_bytes` and `delta_bytes` per total, and the ten biggest changed `items` with `kind`, `label`, `path`, `status` (`new`, `gone`, `grown` or `shrunk`) and `bytes`.

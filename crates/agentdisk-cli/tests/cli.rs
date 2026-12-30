@@ -2646,6 +2646,133 @@ fn worktrees_one_level_deeper_are_listed_once() {
 }
 
 #[test]
+fn jj_workspaces_are_listed_but_never_planned() {
+    use agentdisk_core::json::{parse, Value};
+    let h = tmp("jj-workspaces");
+    let repo = h.join("main");
+    fs::create_dir_all(repo.join(".jj/repo")).unwrap();
+    fs::write(repo.join("work.txt"), vec![b'x'; 2048]).unwrap();
+    let wt = h.join("wt");
+    fs::create_dir_all(wt.join(".jj")).unwrap();
+    fs::write(wt.join(".jj/repo"), "../../main/.jj/repo").unwrap();
+    fs::write(wt.join("notes.txt"), vec![b'y'; 4096]).unwrap();
+
+    let (code, out, err) = run(&h, &["scan", "--json", "-p", h.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    let report = parse(&out).unwrap();
+    let list = report.get("worktrees").unwrap().as_arr().unwrap();
+    assert_eq!(list.len(), 1, "{out}");
+    let w = &list[0];
+    assert_eq!(w.get("vcs").and_then(Value::as_str), Some("jj"));
+    assert_eq!(w.get("agent").and_then(Value::as_str), Some("jj"));
+    assert_eq!(w.get("orphan").and_then(Value::as_bool), Some(false));
+    assert_eq!(w.get("branch"), Some(&Value::Null));
+    let repo_field = w.get("repo").and_then(Value::as_str).unwrap();
+    assert!(
+        repo_field.replace('\\', "/").ends_with("/main"),
+        "{repo_field}"
+    );
+    let bytes = w
+        .get("totals")
+        .unwrap()
+        .get("allocated_bytes")
+        .and_then(Value::as_u64)
+        .unwrap();
+    assert!(bytes >= 4096, "{out}");
+
+    let (_, text, _) = run(&h, &["scan", "-p", h.to_str().unwrap()]);
+    assert!(text.contains("WORKTREES (1)"), "{text}");
+    assert!(text.contains("jujutsu"), "{text}");
+
+    // A plan lists the workspace as skipped, never as an item to move.
+    let (code, plan_out, err) = run(&h, &["plan", "-p", h.to_str().unwrap(), "--no-agents"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(plan_out.contains("Jujutsu workspace"), "{plan_out}");
+    assert!(plan_out.contains("SKIPPED"), "{plan_out}");
+    assert!(!plan_out.contains("WOULD MOVE TO QUARANTINE"), "{plan_out}");
+
+    // explain says what it is and why it is kept.
+    let (code, exp, err) = run(&h, &["explain", wt.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    assert!(exp.contains("Jujutsu (jj) workspace"), "{exp}");
+    assert!(exp.contains("Verdict: keep"), "{exp}");
+    assert!(exp.contains("never plans it"), "{exp}");
+
+    // The main workspace is a repository, not a worktree, and is kept too.
+    let (_, main_exp, _) = run(&h, &["explain", repo.to_str().unwrap()]);
+    assert!(
+        main_exp.contains("main Jujutsu (jj) repository"),
+        "{main_exp}"
+    );
+    assert!(main_exp.contains("Verdict: keep"), "{main_exp}");
+    fs::remove_dir_all(h).unwrap();
+}
+
+#[test]
+fn real_jj_workspace_is_listed_when_jj_is_installed() {
+    use agentdisk_core::json::{parse, Value};
+    if !agentdisk_core::jj::available() {
+        eprintln!("skipping real jj test: jj is not installed");
+        return;
+    }
+    let h = tmp("jj-real");
+    let repo = h.join("repo");
+    fs::create_dir_all(&repo).unwrap();
+    let jj = |dir: &Path, args: &[&str]| {
+        Command::new("jj")
+            .current_dir(dir)
+            .args([
+                "--config",
+                "user.name=t",
+                "--config",
+                "user.email=t@example.com",
+            ])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let init = jj(&repo, &["git", "init"]);
+    if !init.status.success() {
+        let out = jj(&repo, &["init", "--git"]);
+        assert!(
+            out.status.success(),
+            "jj init failed: {}{}",
+            String::from_utf8_lossy(&init.stderr),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    fs::write(repo.join("a.txt"), "first").unwrap();
+    let wt = h.join("wt");
+    let add = jj(&repo, &["workspace", "add", wt.to_str().unwrap()]);
+    assert!(
+        add.status.success(),
+        "jj workspace add failed: {}",
+        String::from_utf8_lossy(&add.stderr)
+    );
+    fs::write(wt.join("b.txt"), vec![b'z'; 4096]).unwrap();
+
+    let (code, out, err) = run(&h, &["scan", "--json", "-p", h.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    let report = parse(&out).unwrap();
+    let list = report.get("worktrees").unwrap().as_arr().unwrap();
+    assert_eq!(list.len(), 1, "{out}");
+    assert_eq!(list[0].get("vcs").and_then(Value::as_str), Some("jj"));
+    let path = list[0].get("path").and_then(Value::as_str).unwrap();
+    assert!(path.replace('\\', "/").ends_with("/wt"), "{path}");
+    let repo_field = list[0].get("repo").and_then(Value::as_str).unwrap();
+    assert!(
+        repo_field.replace('\\', "/").ends_with("/repo"),
+        "{repo_field}"
+    );
+
+    let (code, plan_out, err) = run(&h, &["plan", "-p", h.to_str().unwrap(), "--no-agents"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(plan_out.contains("Jujutsu workspace"), "{plan_out}");
+    assert!(!plan_out.contains("WOULD MOVE TO QUARANTINE"), "{plan_out}");
+    fs::remove_dir_all(h).unwrap();
+}
+
+#[test]
 fn git_hook_variables_do_not_redirect_the_checks() {
     let h = tmp("git-dir");
     let (repo, other) = (h.join("app"), h.join("other"));

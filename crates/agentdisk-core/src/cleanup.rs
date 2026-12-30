@@ -325,6 +325,9 @@ fn running_editor(procs: &[String], editor: &str) -> bool {
 
 /// Check one worktree. `Ok(reason)` = safe to plan, `Err(reason)` = skip.
 pub fn check_worktree(w: &WorktreeItem, now: u64, min_days: u64) -> Result<String, String> {
+    if w.jj {
+        return Err("Jujutsu workspace: jj saves the working copy in a commit by itself, so agentdisk never plans it".into());
+    }
     if w.orphan {
         return Err("its repository was not found; check it by hand".into());
     }
@@ -558,11 +561,18 @@ pub fn make_plan(report: &Report, opts: &PlanOptions) -> Plan {
 
     if opts.worktrees {
         for w in &report.worktrees {
-            let label = format!(
-                "{} worktree {}",
-                w.agent,
-                w.branch.as_deref().unwrap_or("(detached)")
-            );
+            let label = if w.jj {
+                match w.repo.as_ref().and_then(|p| p.file_name()) {
+                    Some(n) => format!("jj workspace of {}", n.to_string_lossy()),
+                    None => "jj workspace".into(),
+                }
+            } else {
+                format!(
+                    "{} worktree {}",
+                    w.agent,
+                    w.branch.as_deref().unwrap_or("(detached)")
+                )
+            };
             match kept
                 .check(&w.path)
                 .and_then(|()| keep_downloads(&w.path, &downloads))
@@ -1397,6 +1407,7 @@ fn recheck(
                 locked: w.locked,
                 prunable: w.prunable,
                 orphan: false,
+                jj: false,
                 lockfile: None,
                 totals: t,
             };
@@ -1904,6 +1915,7 @@ mod tests {
             locked: false,
             prunable: false,
             orphan: false,
+            jj: false,
             dirty: Some(0),
             lockfile: None,
             totals: Default::default(),
@@ -1920,6 +1932,11 @@ mod tests {
         let mut w = base.clone();
         w.totals.newest_mtime = now - 86_400;
         assert!(check_worktree(&w, now, 7).unwrap_err().contains("idle"));
+        let mut w = base.clone();
+        w.jj = true;
+        assert!(check_worktree(&w, now, 7)
+            .unwrap_err()
+            .contains("Jujutsu workspace"));
         let mut w = base;
         w.orphan = true;
         assert!(check_worktree(&w, now, 7).is_err());
