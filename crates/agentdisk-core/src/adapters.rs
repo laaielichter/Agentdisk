@@ -175,6 +175,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("playwright", include_str!("../adapters/playwright.toml")),
     ("godot", include_str!("../adapters/godot.toml")),
     ("reverseport", include_str!("../adapters/reverseport.toml")),
+    ("forgecode", include_str!("../adapters/forgecode.toml")),
 ];
 
 /// Built-in adapters plus any `*.toml` in the given extra directories.
@@ -716,5 +717,16 @@ mod tests {
         );
         assert_eq!(warnings.len(), 1);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn forgecode_adapter_has_expected_paths() {
+        let (adapters, warnings) = load(&[]);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let a = adapters.iter().find(|a| a.id == "forgecode").unwrap();
+        assert_eq!(a.name, "ForgeCode");
+        assert_eq!(a.paths.len(), 3);
+        assert!(a.paths.iter().any(|p| p.class == Class::UserData));
+        assert!(a.paths.iter().any(|p| p.class == Class::Protected));
     }
 }
