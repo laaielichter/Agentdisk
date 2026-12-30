@@ -104,6 +104,15 @@ The script downloads one binary from the latest release, checks its SHA-256 and 
 [install.sh](scripts/install.sh) and [install.ps1](scripts/install.ps1) lists the settings for another folder,
 version or mirror.
 
+With Nix (flakes enabled):
+
+```sh
+nix run github:laaielichter/Agentdisk
+```
+
+Or install it: `nix profile install github:laaielichter/Agentdisk`. The flake in [flake.nix](flake.nix)
+builds agentdisk from source with the locked Cargo dependencies.
+
 With Node.js, without installing anything first: `npx @laaielichter/agentdisk scan -p ~/Projects`. The npm package holds the
 same binaries and has no dependencies and no install script.
 
