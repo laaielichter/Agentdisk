@@ -1,0 +1,27 @@
+id = "forgecode"
+name = "ForgeCode"
+vendor = "ForgeCode"
+docs = ["https://forgecode.dev/docs/configuration/"]
+policy = "No documented cleanup for local ForgeCode sessions, config or logs."
+processes = ["forge", "forge.exe"]
+verified = "unverified"
+
+[[path]]
+id = "sessions"
+path = "{env:FORGE_HOME|home/.forge}/sessions"
+class = "user-data"
+documented = false
+note = "Chat sessions and context."
+
+[[path]]
+id = "logs"
+path = "{env:FORGE_HOME|home/.forge}/logs"
+class = "regenerable"
+documented = false
+
+[[path]]
+id = "config"
+path = "{env:FORGE_HOME|home/.forge}/config.toml"
+class = "protected"
+documented = false
+note = "CLI config, providers and credentials."
