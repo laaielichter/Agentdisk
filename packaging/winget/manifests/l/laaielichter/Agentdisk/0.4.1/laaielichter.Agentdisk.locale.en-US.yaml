@@ -1,0 +1,13 @@
+PackageIdentifier: laaielichter.Agentdisk
+PackageVersion: 0.4.1
+PackageLocale: en-US
+Publisher: laaielichter
+PublisherUrl: https://github.com/laaielichter
+PackageName: agentdisk
+PackageUrl: https://github.com/laaielichter/Agentdisk
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/laaielichter/Agentdisk/blob/main/LICENSE
+ShortDescription: Disk cleanup for AI coding agents, with undo.
+Description: See what Claude Code, Cursor, Codex and other agents left on your disk, plan a cleanup and undo it.
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
