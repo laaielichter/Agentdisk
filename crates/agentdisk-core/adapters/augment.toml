@@ -1,0 +1,26 @@
+id = "augment"
+name = "Augment Code (Auggie CLI)"
+vendor = "Augment Code"
+docs = ["https://docs.augmentcode.com/cli/overview"]
+policy = "No documented cleanup for local Auggie CLI sessions, settings or logs."
+processes = ["auggie", "auggie.exe"]
+verified = "unverified"
+
+[[path]]
+id = "sessions"
+path = "{home}/.augment/sessions"
+class = "user-data"
+documented = false
+
+[[path]]
+id = "logs"
+path = "{home}/.augment/logs"
+class = "regenerable"
+documented = false
+
+[[path]]
+id = "settings"
+path = "{home}/.augment/settings.json"
+class = "protected"
+documented = false
+note = "Sign-in and CLI settings."
