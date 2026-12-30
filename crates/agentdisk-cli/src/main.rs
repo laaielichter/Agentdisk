@@ -86,6 +86,7 @@ CLEAN UP (always reversible first):
 OTHER:
     mcp         Run as an MCP server on stdio (read-only tools + plan)
     config      Show config path (--init writes an example)
+    completions Print a shell completion script (bash, zsh, fish, powershell)
 
 COMMON OPTIONS:
     -p, --projects <dir>   Folder with repositories (repeatable; or set in config)
@@ -958,6 +959,205 @@ fn cmd_config(rest: &[String]) -> Result<ExitCode, CliError> {
     Ok(ExitCode::SUCCESS)
 }
 
+const SHELLS: &[&str] = &["bash", "zsh", "fish", "powershell"];
+
+/// Commands and their options, shared by completion scripts and tests.
+const COMPLETION_COMMANDS: &[(&str, &[&str])] = &[
+    (
+        "scan",
+        &[
+            "-p",
+            "--projects",
+            "--adapters",
+            "--threads",
+            "--depth",
+            "--json",
+            "--compare",
+            "--top",
+            "--min-mb",
+            "--no-agents",
+            "--full-paths",
+        ],
+    ),
+    ("size", &["--threads", "--json"]),
+    ("explain", &["--json"]),
+    (
+        "advise",
+        &[
+            "-p",
+            "--projects",
+            "--adapters",
+            "--threads",
+            "--depth",
+            "--json",
+            "--no-agents",
+        ],
+    ),
+    (
+        "plan",
+        &[
+            "-p",
+            "--projects",
+            "--adapters",
+            "--threads",
+            "--depth",
+            "--json",
+            "--worktree-days",
+            "--build-days",
+            "--free",
+            "--at",
+            "--no-agents",
+            "--no-worktrees",
+            "--no-build",
+            "--no-agent-caches",
+            "--full-paths",
+        ],
+    ),
+    ("plans", &["--older-than", "--json", "--prune", "--dry-run"]),
+    ("apply", &["--only", "--skip", "--dry-run"]),
+    ("restore", &["--dry-run", "--json"]),
+    ("purge", &["--older-than", "--plan", "--dry-run"]),
+    ("quarantine", &[]),
+    ("compact", &["--algo", "--undo", "--dry-run"]),
+    (
+        "fit",
+        &[
+            "--worktrees",
+            "--need",
+            "--at",
+            "--min-free-gb",
+            "--depth",
+            "--threads",
+            "--json",
+        ],
+    ),
+    (
+        "check",
+        &[
+            "--min-free-gb",
+            "--max-worktrees",
+            "--path",
+            "--json",
+            "--quiet",
+        ],
+    ),
+    ("adapters", &["--adapters", "--json"]),
+    ("config", &["--init"]),
+    ("mcp", &[]),
+    ("completions", &[]),
+];
+
+fn commands_space() -> String {
+    COMPLETION_COMMANDS
+        .iter()
+        .map(|(c, _)| *c)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn completions_bash() -> String {
+    let mut s = String::from(
+        "# bash completion for agentdisk\n_agentdisk() {\n    local cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    if [ \"$COMP_CWORD\" -eq 1 ]; then\n        COMPREPLY=( $(compgen -W \"",
+    );
+    s.push_str(&commands_space());
+    s.push_str(" -h --help -V --version\" -- \"$cur\") )\n        return\n    fi\n    case \"${COMP_WORDS[1]}\" in\n");
+    for (cmd, opts) in COMPLETION_COMMANDS {
+        s.push_str(&format!(
+            "        {cmd})\n            COMPREPLY=( $(compgen -W \"{} --help\" -- \"$cur\") )\n            ;;\n",
+            opts.join(" ")
+        ));
+    }
+    s.push_str("    esac\n}\ncomplete -F _agentdisk agentdisk\n");
+    s
+}
+
+fn completions_zsh() -> String {
+    let mut s =
+        String::from("#compdef agentdisk\n_agentdisk() {\n    local -a commands\n    commands=(");
+    s.push_str(&commands_space());
+    s.push_str(")\n    if (( CURRENT == 2 )); then\n        _describe 'command' commands\n        return\n    fi\n    case $words[2] in\n");
+    for (cmd, opts) in COMPLETION_COMMANDS {
+        let mut all = opts.to_vec();
+        all.push("--help");
+        s.push_str(&format!(
+            "        {cmd})\n            compadd -- {}\n            ;;\n",
+            all.join(" ")
+        ));
+    }
+    s.push_str("    esac\n}\ncompdef _agentdisk agentdisk\n");
+    s
+}
+
+fn completions_fish() -> String {
+    let mut s = String::from("# fish completion for agentdisk\ncomplete -c agentdisk -f\n");
+    for (cmd, opts) in COMPLETION_COMMANDS {
+        s.push_str(&format!(
+            "complete -c agentdisk -n __fish_use_subcommand -a {cmd}\n"
+        ));
+        let mut all = opts.to_vec();
+        all.push("--help");
+        s.push_str(&format!(
+            "complete -c agentdisk -n \"__fish_seen_subcommand_from {cmd}\" -a \"{}\"\n",
+            all.join(" ")
+        ));
+    }
+    s
+}
+
+fn completions_powershell() -> String {
+    let list = |items: &[&str]| {
+        items
+            .iter()
+            .map(|i| format!("'{}'", i.replace('\'', "''")))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let mut s = String::from(
+        "# PowerShell completion for agentdisk\nRegister-ArgumentCompleter -Native -CommandName agentdisk -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $commands = @(",
+    );
+    let names: Vec<&str> = COMPLETION_COMMANDS.iter().map(|(c, _)| *c).collect();
+    s.push_str(&list(&names));
+    s.push_str(")\n    $options = @{\n");
+    for (cmd, opts) in COMPLETION_COMMANDS {
+        s.push_str(&format!("        '{cmd}' = @({})\n", list(opts)));
+    }
+    s.push_str(
+        "    }\n    $tokens = @($commandAst.CommandElements | ForEach-Object { $_.ToString() })\n    $sub = if ($tokens.Count -ge 2) { $tokens[1] } else { '' }\n    if ($options.ContainsKey($sub)) {\n        $candidates = $options[$sub] + @('--help')\n    } else {\n        $candidates = $commands + @('-h', '--help', '-V', '--version')\n    }\n    $candidates | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
+    );
+    s
+}
+
+fn cmd_completions(rest: &[String]) -> Result<ExitCode, CliError> {
+    let a = parse(rest, &[], &["help"])?;
+    if a.has("help") {
+        outln!("agentdisk completions <bash|zsh|fish|powershell>\n\nPrint a shell completion script for one of these shells.")?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(extra) = a.pos.get(1) {
+        return Err(format!("unexpected argument '{extra}'").into());
+    }
+    let Some(shell) = a.pos.first() else {
+        return Err("completions needs a shell: bash, zsh, fish or powershell"
+            .to_string()
+            .into());
+    };
+    let script = match shell.as_str() {
+        "bash" => completions_bash(),
+        "zsh" => completions_zsh(),
+        "fish" => completions_fish(),
+        "powershell" => completions_powershell(),
+        other => {
+            return Err(format!(
+                "unknown shell '{other}'. Choose one of: {}",
+                SHELLS.join(", ")
+            )
+            .into())
+        }
+    };
+    out!("{script}")?;
+    Ok(ExitCode::SUCCESS)
+}
+
 fn run(args: &[String]) -> Result<ExitCode, CliError> {
     let Some(cmd) = args.first() else {
         outln!("{HELP}")?;
@@ -1004,6 +1204,7 @@ fn run_command(cmd: &str, rest: &[String]) -> Result<ExitCode, CliError> {
         "check" => cmd_check(rest),
         "adapters" => cmd_adapters(rest),
         "config" => cmd_config(rest),
+        "completions" => cmd_completions(rest),
         "mcp" => {
             let a = parse(rest, &[], &[])?;
             if a.has("help") {

@@ -121,6 +121,11 @@ cargo install --locked --path crates/agentdisk-cli
 
 In a checkout on Windows, `.\scripts\install.ps1` does the same. Check it works: `agentdisk --version`
 
+## Shell completion
+
+Load a completion script for your shell with `agentdisk completions <bash|zsh|fish|powershell>`,
+for example `eval "$(agentdisk completions bash)"` or paste it into your shell profile.
+
 ## Commands
 
 | Command | What it does | Changes disk? |

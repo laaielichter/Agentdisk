@@ -328,6 +328,53 @@ fn help_routes_to_subcommands_and_version_rejects_arguments() {
 }
 
 #[test]
+fn completions_cover_every_command_and_reject_bad_use() {
+    let h = tmp("completions");
+    let src = include_str!("../src/main.rs");
+    let body = src
+        .split("fn run_command")
+        .nth(1)
+        .unwrap()
+        .split("fn main")
+        .next()
+        .unwrap();
+    let mut commands = Vec::new();
+    for line in body.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix('"') {
+            if let Some(q) = rest.find('"') {
+                let name = &rest[..q];
+                if t[q + 2..].trim_start().starts_with("=>") {
+                    commands.push(name.to_string());
+                }
+            }
+        }
+    }
+    assert!(commands.contains(&"scan".to_string()), "{commands:?}");
+    for shell in ["bash", "zsh", "fish", "powershell"] {
+        let (code, out, err) = run(&h, &["completions", shell]);
+        assert_eq!(code, 0, "{shell}: {err}");
+        for cmd in &commands {
+            assert!(
+                out.split(|c: char| !c.is_ascii_alphanumeric())
+                    .any(|t| t == cmd),
+                "{shell} completions are missing command {cmd}"
+            );
+        }
+        assert!(out.contains("--json"), "{shell} completions miss options");
+    }
+    let (code, _, err) = run(&h, &["completions"]);
+    assert_eq!(code, 2, "{err}");
+    let (code, _, err) = run(&h, &["completions", "tcsh"]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("unknown shell 'tcsh'"), "{err}");
+    let (code, out, err) = run(&h, &["completions", "--help"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.starts_with("agentdisk completions"), "{out}");
+    fs::remove_dir_all(h).unwrap();
+}
+
+#[test]
 fn mcp_rejects_unknown_options() {
     let h = tmp("mcp-unknown-option");
     let (code, out, err) = run(&h, &["mcp", "--bogus"]);
