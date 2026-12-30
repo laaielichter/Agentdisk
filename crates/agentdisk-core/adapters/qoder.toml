@@ -1,0 +1,48 @@
+id = "qoder"
+name = "Qoder"
+vendor = "Qoder"
+docs = ["https://docs.qoder.com/"]
+policy = "No documented cleanup for Qoder chat storage, CLI data and caches."
+processes = ["Qoder", "Qoder.exe"]
+verified = "unverified"
+
+[[path]]
+id = "chat-storage"
+path = "{vscode:Qoder}/globalStorage"
+class = "user-data"
+documented = false
+note = "Chat sessions, extension storage and workspace state."
+
+[[path]]
+id = "workspace-storage"
+path = "{vscode:Qoder}/workspaceStorage"
+class = "user-data"
+documented = false
+
+[[path]]
+id = "cli-data"
+path = "{home}/.qoder"
+class = "user-data"
+documented = false
+note = "Qoder CLI sessions and settings."
+
+[[path]]
+id = "cache"
+path = "{appdata}/Qoder/Cache"
+class = "regenerable"
+documented = false
+platforms = ["windows"]
+
+[[path]]
+id = "cache"
+path = "{home}/Library/Application Support/Qoder/Cache"
+class = "regenerable"
+documented = false
+platforms = ["macos"]
+
+[[path]]
+id = "cache"
+path = "{xdg_cache}/Qoder"
+class = "regenerable"
+documented = false
+platforms = ["linux"]
