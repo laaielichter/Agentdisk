@@ -104,6 +104,15 @@ The script downloads one binary from the latest release, checks its SHA-256 and 
 [install.sh](scripts/install.sh) and [install.ps1](scripts/install.ps1) lists the settings for another folder,
 version or mirror.
 
+On Arch Linux through the AUR, once the package is published:
+
+```sh
+paru -S agentdisk
+```
+
+The `PKGBUILD` is in [packaging/aur/PKGBUILD](packaging/aur/PKGBUILD); see
+[packaging/aur/README.md](packaging/aur/README.md) for publishing and updating it.
+
 With Node.js, without installing anything first: `npx @laaielichter/agentdisk scan -p ~/Projects`. The npm package holds the
 same binaries and has no dependencies and no install script.
 
