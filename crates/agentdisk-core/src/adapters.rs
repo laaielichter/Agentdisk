@@ -175,6 +175,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("playwright", include_str!("../adapters/playwright.toml")),
     ("godot", include_str!("../adapters/godot.toml")),
     ("reverseport", include_str!("../adapters/reverseport.toml")),
+    ("plandex", include_str!("../adapters/plandex.toml")),
 ];
 
 /// Built-in adapters plus any `*.toml` in the given extra directories.
@@ -716,5 +717,15 @@ mod tests {
         );
         assert_eq!(warnings.len(), 1);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn plandex_adapter_has_expected_paths() {
+        let (adapters, warnings) = load(&[]);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let a = adapters.iter().find(|a| a.id == "plandex").unwrap();
+        assert_eq!(a.name, "Plandex");
+        assert_eq!(a.paths.len(), 1);
+        assert!(a.paths.iter().any(|p| p.class == Class::UserData));
     }
 }
