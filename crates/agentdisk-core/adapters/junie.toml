@@ -1,0 +1,26 @@
+id = "junie"
+name = "JetBrains Junie"
+vendor = "JetBrains"
+docs = ["https://junie.jetbrains.com/docs/junie-cli.html"]
+policy = "No documented cleanup for local Junie CLI sessions, config or logs."
+processes = ["junie", "junie.exe"]
+verified = "unverified"
+
+[[path]]
+id = "sessions"
+path = "{home}/.junie/sessions"
+class = "user-data"
+documented = false
+
+[[path]]
+id = "logs"
+path = "{home}/.junie/logs"
+class = "regenerable"
+documented = false
+
+[[path]]
+id = "config"
+path = "{home}/.junie/config.json"
+class = "protected"
+documented = false
+note = "CLI settings and sign-in."
