@@ -1,0 +1,48 @@
+id = "trae"
+name = "Trae"
+vendor = "ByteDance"
+docs = ["https://docs.trae.ai/ide/settings"]
+policy = "No documented cleanup for Trae chat storage, workspace state and caches."
+processes = ["Trae", "Trae.exe"]
+verified = "unverified"
+
+[[path]]
+id = "chat-storage"
+path = "{vscode:Trae}/globalStorage"
+class = "user-data"
+documented = false
+note = "Chat sessions, extension storage and workspace state."
+
+[[path]]
+id = "workspace-storage"
+path = "{vscode:Trae}/workspaceStorage"
+class = "user-data"
+documented = false
+
+[[path]]
+id = "history"
+path = "{vscode:Trae}/History"
+class = "user-data"
+documented = false
+note = "Local file history."
+
+[[path]]
+id = "cache"
+path = "{appdata}/Trae/Cache"
+class = "regenerable"
+documented = false
+platforms = ["windows"]
+
+[[path]]
+id = "cache"
+path = "{home}/Library/Application Support/Trae/Cache"
+class = "regenerable"
+documented = false
+platforms = ["macos"]
+
+[[path]]
+id = "cache"
+path = "{xdg_cache}/Trae"
+class = "regenerable"
+documented = false
+platforms = ["linux"]
