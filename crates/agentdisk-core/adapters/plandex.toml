@@ -1,0 +1,14 @@
+id = "plandex"
+name = "Plandex"
+vendor = "Plandex"
+docs = ["https://docs.plandex.ai/"]
+policy = "No documented cleanup for local Plandex plans, chats and contexts."
+processes = ["plandex", "plandex.exe"]
+verified = "unverified"
+
+[[path]]
+id = "data"
+path = "{env:PLANDEX_DATA_DIR|home/.plandex-home}"
+class = "user-data"
+documented = true
+note = "Plans, chats, contexts and the local database."
