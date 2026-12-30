@@ -175,6 +175,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("playwright", include_str!("../adapters/playwright.toml")),
     ("godot", include_str!("../adapters/godot.toml")),
     ("reverseport", include_str!("../adapters/reverseport.toml")),
+    ("qoder", include_str!("../adapters/qoder.toml")),
 ];
 
 /// Built-in adapters plus any `*.toml` in the given extra directories.
@@ -716,5 +717,15 @@ mod tests {
         );
         assert_eq!(warnings.len(), 1);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn qoder_adapter_has_expected_paths() {
+        let (adapters, warnings) = load(&[]);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let a = adapters.iter().find(|a| a.id == "qoder").unwrap();
+        assert_eq!(a.name, "Qoder");
+        assert_eq!(a.paths.len(), 6);
+        assert!(a.paths.iter().any(|p| p.class == Class::UserData));
     }
 }
