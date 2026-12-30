@@ -1,0 +1,13 @@
+PackageIdentifier: laaielichter.Agentdisk
+PackageVersion: 0.4.1
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: agentdisk-v0.4.1-x86_64-pc-windows-msvc/agentdisk.exe
+  PortableCommandAlias: agentdisk
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/laaielichter/Agentdisk/releases/download/v0.4.1/agentdisk-v0.4.1-x86_64-pc-windows-msvc.zip
+  InstallerSha256: 30CF2B856CD1D75BC55A775096ADD5BBC45CC2116E47B044C7388C91784D46C1
+ManifestType: installer
+ManifestVersion: 1.6.0
