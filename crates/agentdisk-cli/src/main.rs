@@ -922,6 +922,17 @@ fn cmd_purge(rest: &[String]) -> Result<ExitCode, CliError> {
     Ok(status(!problems.is_empty() || !refused.is_empty()))
 }
 
+fn cmd_quarantine(rest: &[String]) -> Result<ExitCode, CliError> {
+    let a = parse(rest, &[], &["full-paths"])?;
+    if a.has("help") {
+        outln!("agentdisk quarantine [--full-paths]\n\nShow what earlier cleanups moved aside, with the plan id to restore or purge.\n--full-paths keeps long original paths whole in a terminal; redirected output already does.")?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    no_positionals(&a, None)?;
+    out!("{}", cleanup::render_quarantine_with_paths(full_paths(&a)))?;
+    Ok(ExitCode::SUCCESS)
+}
+
 fn cmd_compact(rest: &[String]) -> Result<ExitCode, CliError> {
     let a = parse(rest, &["algo"], &["undo", "dry-run"])?;
     if a.has("help") || a.pos.is_empty() {
@@ -1369,10 +1380,7 @@ fn run_command(cmd: &str, rest: &[String]) -> Result<ExitCode, CliError> {
         "apply" => cmd_apply(rest),
         "restore" => cmd_restore(rest),
         "purge" => cmd_purge(rest),
-        "quarantine" => {
-            out!("{}", cleanup::render_quarantine())?;
-            Ok(ExitCode::SUCCESS)
-        }
+        "quarantine" => cmd_quarantine(rest),
         "compact" => cmd_compact(rest),
         "fit" => cmd_fit(rest),
         "check" => cmd_check(rest),

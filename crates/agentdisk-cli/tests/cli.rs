@@ -251,10 +251,22 @@ fn version_and_help() {
 #[test]
 fn subcommand_help_explains_each_command() {
     let h = tmp("subcommand-help");
-    // Quarantine's help is covered by a separate issue.
     for command in [
-        "scan", "size", "explain", "advise", "check", "adapters", "plans", "plan", "apply",
-        "restore", "purge", "compact", "mcp", "config",
+        "scan",
+        "size",
+        "explain",
+        "advise",
+        "check",
+        "adapters",
+        "plans",
+        "plan",
+        "quarantine",
+        "apply",
+        "restore",
+        "purge",
+        "compact",
+        "mcp",
+        "config",
     ] {
         let (code, out, err) = run(&h, &[command, "--help"]);
         assert_eq!(code, 0, "{command}: {out}{err}");
@@ -335,8 +347,22 @@ fn completions_have_every_option_of_the_help() {
     let h = tmp("completions-help");
     let (_, fish, _) = run(&h, &["completions", "fish"]);
     for command in [
-        "scan", "history", "size", "explain", "advise", "fit", "check", "adapters", "plan",
-        "plans", "apply", "restore", "purge", "compact", "config",
+        "scan",
+        "history",
+        "size",
+        "explain",
+        "advise",
+        "fit",
+        "check",
+        "adapters",
+        "plan",
+        "plans",
+        "quarantine",
+        "apply",
+        "restore",
+        "purge",
+        "compact",
+        "config",
     ] {
         let (_, help, _) = run(&h, &[command, "--help"]);
         let usage = help.split("\n\n").next().unwrap();
@@ -640,6 +666,25 @@ fn quarantine_cli_lists_empty_and_populated_quarantine() {
     let (code, out, err) = run(&h, &["quarantine"]);
     assert_eq!(code, 0, "{out}{err}");
     assert!(out.contains("QUARANTINE") && out.contains(id), "{out}");
+
+    let long_original =
+        h.join("prefix-that-must-remain-in-the-table-for-a-long-project-name/node_modules");
+    let long_quarantined = plan.join("001-node_modules");
+    write_journal(
+        &plan,
+        &[
+            (&original, &quarantined),
+            (&long_original, &long_quarantined),
+        ],
+    );
+    let display_original =
+        agentdisk_core::paths::display(&agentdisk_core::paths::canon(&long_original));
+    let (code, out, err) = run(&h, &["quarantine"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains(&display_original), "{out}");
+    let (code, out, err) = run(&h, &["quarantine", "--full-paths"]);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains(&display_original), "{out}");
     fs::remove_dir_all(&h).unwrap();
 }
 

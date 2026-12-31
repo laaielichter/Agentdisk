@@ -86,6 +86,7 @@ cargo install --locked --path crates/agentdisk-cli
 | `adapters` | Quels agents et outils sont connus et trouvés ici | Non |
 | `plan [-p dir] [--free GB]` | Enregistre un plan de nettoyage ; avec `--free`, juste assez pour cet espace | Écrit un fichier de plan |
 | `plans` | Plans enregistrés, du plus récent au plus ancien, avec taille et état d'application | Non |
+| `quarantine [--full-paths]` | Éléments en quarantaine des nettoyages précédents, avec leur id de plan et chemin d’origine | Non |
 | `apply <id>` | Déplace les éléments du plan en quarantaine (demande un code). Utilisez `--pick` pour choisir dans une liste | Déplace des fichiers |
 | `restore <id>` | Les remet à leur place | Déplace des fichiers |
 | `purge` | Supprime les éléments en quarantaine depuis plus de 7 jours (vous le demande) | Supprime |

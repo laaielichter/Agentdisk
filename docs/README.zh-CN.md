@@ -129,13 +129,14 @@ cargo install --locked --path crates/agentdisk-cli
 | `plan [-p dir] [--free GB] [--full-paths]` | 保存清理计划；带 `--free` 时只规划所需空间 | 写入计划文件 |
 | `plans` | 按最新优先列出已保存计划，含大小及是否已应用 | 否 |
 | `plans --prune [--older-than DAYS] [--dry-run]` | 删除无人需要的计划文件：空的、已恢复和已清除的计划，以及超过 30 天（或 DAYS）从未应用的计划。绝不删除已应用的计划。`--dry-run` 只列出 | 删除计划文件 |
+| `quarantine [--full-paths]` | 之前清理移入隔离区的项目，含计划 ID 和原始路径 | 否 |
 | `apply <id>` | 将计划项移到隔离区（要求输入代码）。配合计划中的项目编号使用 `--only 1,3` 或 `--skip 2`，或用 `--pick` 从列表中选择 | 移动文件 |
 | `restore <id>` | 放回原处 | 移动文件 |
 | `purge` | 删除隔离超过 7 天的项目（会询问你） | 删除 |
 | `compact <dir>` | 对主要读取的目录使用 Windows WOF 压缩 | 压缩 |
 | `mcp` | 基于 stdio 的 MCP 服务器 | 否 |
 
-重定向或通过管道的 `scan` 和 `plan` 表格显示完整路径。在终端中也要显示完整路径时使用 `--full-paths`。
+重定向或通过管道的 `scan`、`plan` 和 `quarantine` 表格显示完整路径。在终端中也要显示完整路径时使用 `--full-paths`。
 
 每个读取命令都有 `--json`。参见 [JSON 格式和示例](json.md)。
 用 `agentdisk config --init` 保存一次你的项目目录。

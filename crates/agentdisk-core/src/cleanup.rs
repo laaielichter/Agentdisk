@@ -1893,22 +1893,37 @@ fn worktree_admin_dir(wt: &Path) -> Option<PathBuf> {
         .then_some(gitdir)
 }
 
-/// Overview of everything in quarantine.
+/// Overview of everything in quarantine, with long paths cut for a terminal.
 pub fn render_quarantine() -> String {
-    let ids = quarantined_plans();
-    let now = size::now_secs();
-    let mut rows = Vec::new();
-    for id in &ids {
-        for e in read_journal(id) {
-            rows.push(vec![
+    render_quarantine_with_paths(false)
+}
+
+/// Overview of everything in quarantine. `full_paths` keeps original paths whole.
+pub fn render_quarantine_with_paths(full_paths: bool) -> String {
+    let entries: Vec<(String, JournalEntry)> = quarantined_plans()
+        .into_iter()
+        .flat_map(|id| read_journal(&id).into_iter().map(move |e| (id.clone(), e)))
+        .collect();
+    render_quarantine_entries(&entries, size::now_secs(), full_paths)
+}
+
+fn render_quarantine_entries(
+    entries: &[(String, JournalEntry)],
+    now: u64,
+    full_paths: bool,
+) -> String {
+    let rows: Vec<Vec<String>> = entries
+        .iter()
+        .map(|(id, e)| {
+            vec![
                 id.clone(),
                 e.state.clone(),
                 human(e.bytes),
                 util::age(Some(now.saturating_sub(e.moved_at) / 86_400)),
-                util::short_path(&display(&e.original), 60),
-            ]);
-        }
-    }
+                util::table_path(&e.original, 60, full_paths),
+            ]
+        })
+        .collect();
     if rows.is_empty() {
         return "Quarantine is empty.\n".into();
     }
@@ -2386,5 +2401,30 @@ class = "regenerable"
             with_warnings.replace("\nWARNINGS\n  - fixture scan warning\n", ""),
             plain
         );
+    }
+
+    #[test]
+    fn quarantine_table_can_keep_the_full_path() {
+        let original = PathBuf::from(
+            "start/a-long-folder-name-with-a-prefix-that-must-not-be-cut-in-pipes/node_modules",
+        );
+        let entries = vec![(
+            "20990101-abcdef".to_string(),
+            JournalEntry {
+                quarantine: PathBuf::from("fixture/000-node_modules"),
+                original: original.clone(),
+                kind: ItemKind::Build,
+                repo: None,
+                bytes: 10,
+                moved_at: 0,
+                state: "quarantined".into(),
+            },
+        )];
+        let path = display(&original);
+        let full = render_quarantine_entries(&entries, 0, true);
+        assert!(full.contains(&path), "{full}");
+        let cut = render_quarantine_entries(&entries, 0, false);
+        assert!(!cut.contains(&path), "{cut}");
+        assert!(cut.contains(&util::short_path(&path, 60)), "{cut}");
     }
 }

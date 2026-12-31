@@ -149,13 +149,14 @@ steps, a complete job example and how to gate a job with `agentdisk fit --need 2
 | `plan [-p dir] [--free GB] [--full-paths]` | Saves a cleanup plan; with `--free` just enough for that much space | Writes a plan file |
 | `plans` | Saved plans, newest first, with size and whether they were applied | No |
 | `plans --prune [--older-than DAYS] [--dry-run]` | Removes saved plan files nobody needs: empty, restored and purged plans, and never-applied plans older than 30 days (or DAYS). Never an applied plan. `--dry-run` only lists them | Deletes plan files |
+| `quarantine [--full-paths]` | Quarantined items from earlier cleanups, with their plan id and original path | No |
 | `apply <id>` | Moves plan items to quarantine (asks for a code). Use `--only 1,3` or `--skip 2` with the item numbers from the plan, or `--pick` to choose from a list | Moves files |
 | `restore <id>` | Puts them back | Moves files |
 | `purge` | Deletes quarantined items older than 7 days (asks you) | Deletes |
 | `compact <dir>` | Windows WOF compression for read-mostly folders | Compresses |
 | `mcp` | MCP server on stdio | No |
 
-Redirected and piped `scan` and `plan` tables show full paths. Use `--full-paths` to see the full paths in a terminal too.
+Redirected and piped `scan`, `plan` and `quarantine` tables show full paths. Use `--full-paths` to see the full paths in a terminal too.
 
 Shell completions for bash, zsh, fish and PowerShell: `agentdisk completions bash` prints a script; load it with `source <(agentdisk completions bash)` (or save the output in your shell's completions folder).
 For zsh add `eval "$(agentdisk completions zsh)"` to `~/.zshrc`, below `compinit`, for fish `agentdisk completions fish | source`, and in PowerShell run `agentdisk completions powershell | Out-String | Invoke-Expression`.

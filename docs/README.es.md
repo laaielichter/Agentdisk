@@ -95,6 +95,7 @@ En Windows, dentro del repositorio, `.\scripts\install.ps1` hace lo mismo. Compr
 | `adapters` | Qué agentes y herramientas reconoce y cuáles encontró aquí | No |
 | `plan [-p dir] [--free GB]` | Guarda un plan de limpieza; con `--free`, solo lo necesario para liberar ese espacio | Escribe un archivo de plan |
 | `plans` | Planes guardados, del más reciente al más antiguo, con su tamaño y estado de aplicación | No |
+| `quarantine [--full-paths]` | Elementos en cuarentena de limpiezas anteriores, con su id de plan y ruta original | No |
 | `apply <id>` | Mueve los elementos del plan a cuarentena (solicita un código). Usa `--pick` para elegirlos en una lista | Mueve archivos |
 | `restore <id>` | Los devuelve a su lugar | Mueve archivos |
 | `purge` | Elimina los elementos en cuarentena con más de 7 días (te lo solicita) | Elimina |

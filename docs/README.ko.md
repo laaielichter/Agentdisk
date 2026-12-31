@@ -129,13 +129,14 @@ Windows 체크아웃에서는 `.\scripts\install.ps1`이 같은 일을 합니다
 | `plan [-p dir] [--free GB] [--full-paths]` | 정리 계획 저장. `--free`면 그 공간만큼 | 계획 파일 작성 |
 | `plans` | 저장된 계획을 최신순으로 크기와 적용 여부와 함께 표시 | 아니요 |
 | `plans --prune [--older-than DAYS] [--dry-run]` | 필요 없는 저장 계획 파일 제거: 빈 것, 복원 및 삭제된 것, 30일(또는 DAYS)보다 오래된 미적용 계획. 적용된 계획은 절대 아님. `--dry-run`은 목록만 | 계획 파일 삭제 |
+| `quarantine [--full-paths]` | 이전 정리에서 격리된 항목(계획 ID와 원래 경로 포함) | 아니요 |
 | `apply <id>` | 계획 항목을 격리소로 이동(코드 입력 요청). 계획의 항목 번호와 함께 `--only 1,3` 또는 `--skip 2` 사용, 목록에서 고르려면 `--pick` | 파일 이동 |
 | `restore <id>` | 되돌리기 | 파일 이동 |
 | `purge` | 7일보다 오래된 격리 항목 삭제(확인 요청) | 삭제 |
 | `compact <dir>` | 주로 읽는 폴더용 Windows WOF 압축 | 압축 |
 | `mcp` | stdio 기반 MCP 서버 | 아니요 |
 
-리다이렉션하거나 파이프한 `scan` 및 `plan` 표는 전체 경로를 보여줍니다. 터미널에서도 전체 경로를 보려면 `--full-paths`를 사용하세요.
+리다이렉션하거나 파이프한 `scan`, `plan`, `quarantine` 표는 전체 경로를 보여줍니다. 터미널에서도 전체 경로를 보려면 `--full-paths`를 사용하세요.
 
 모든 읽기 명령에 `--json`이 있습니다. [JSON 형식과 예시](json.md)를 보세요.
 프로젝트 폴더를 `agentdisk config --init`으로 한 번 저장하세요.

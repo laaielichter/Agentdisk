@@ -747,7 +747,7 @@ fn invoke(
                 structured: Some(value),
             })
         }
-        "agentdisk_quarantine" => plain(cleanup::render_quarantine()),
+        "agentdisk_quarantine" => plain(cleanup::render_quarantine_with_paths(true)),
         other => Err(format!("unknown tool '{other}'")),
     }
 }

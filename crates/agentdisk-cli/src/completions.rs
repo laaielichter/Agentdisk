@@ -267,7 +267,7 @@ static COMMANDS: &[CommandSpec] = &[
     CommandSpec {
         name: "quarantine",
         summary: "Show quarantined cleanup items",
-        options: &[HELP],
+        options: &[flag("--full-paths", None, "Show full paths"), HELP],
     },
     CommandSpec {
         name: "apply",
