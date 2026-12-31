@@ -80,7 +80,34 @@ Save the file. The Cline **Installed** tab shows `agentdisk` as enabled; if it i
 `agentdisk --version` works in a terminal on your `PATH`. To see it work, ask Cline: "will 5 more
 worktrees fit in this repo?" and it calls `agentdisk_fit`.
 
-## Roo Code, Kilo Code, Windsurf, Kiro, Zed, Continue, OpenCode, Amp, and other clients
+## OpenCode — `~/.config/opencode/opencode.json` or `opencode.json` in the project
+
+Add the server under `mcp.servers`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "agentdisk": {
+        "type": "local",
+        "command": ["agentdisk", "mcp"]
+      }
+    }
+  }
+}
+```
+
+Or add it from the terminal in the project:
+
+```
+opencode mcp add agentdisk -- agentdisk mcp
+```
+
+Run `opencode mcp list`: `agentdisk` shows as `connected`. To see it work, start
+`opencode` and ask: "will 5 more worktrees fit in this repo?" and it calls `agentdisk_fit`.
+
+## Roo Code, Kilo Code, Windsurf, Kiro, Zed, Continue, Amp, and other clients
 
 Add an MCP server with command `agentdisk` and arguments `mcp` in the client's MCP settings.
 The JSON shape is the same as the Cursor example.
