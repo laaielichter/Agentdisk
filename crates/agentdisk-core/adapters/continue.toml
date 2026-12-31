@@ -4,7 +4,7 @@ vendor = "Continue"
 docs = ["https://docs.continue.dev/customize/deep-dives/development-data"]
 policy = "No documented cleanup."
 processes = []
-verified = "unverified"
+verified = "2026-12 on Linux, partial (Continue CLI 1.5.47)"
 
 [[path]]
 id = "sessions"
@@ -18,6 +18,13 @@ path = "{home}/.continue/index"
 class = "user-data"
 documented = false
 note = "Code index. Continue can build it again, but the folder also holds its own state, so it is only reported."
+
+[[path]]
+id = "logs"
+path = "{home}/.continue/logs"
+class = "regenerable"
+documented = false
+note = "CLI logs (cn.log). Recreated when Continue runs."
 
 [[path]]
 id = "development-data"
