@@ -1,0 +1,32 @@
+id = "codebuff"
+name = "Codebuff"
+vendor = "Codebuff"
+docs = [
+  "https://github.com/CodebuffAI/codebuff/blob/main/cli/src/utils/config-dir.ts",
+  "https://github.com/CodebuffAI/codebuff/blob/main/cli/src/project-files.ts",
+  "https://github.com/CodebuffAI/codebuff",
+]
+policy = "Codebuff shut down on 2026-12-01 and points to Freebuff. No automatic cleanup documented; existing credentials, settings and project conversations stay until you remove them."
+processes = ["codebuff", "codebuff.exe", "cb", "cb.exe"]
+verified = "2026-12 from source and Linux (CLI 1.0.689)"
+
+[[path]]
+id = "config"
+path = "{env:FREEBUFF_CONFIG_DIR|home/.config/manicode}"
+class = "protected"
+documented = true
+note = "Credentials (credentials.json), settings and the projects folder. Same path on Linux, macOS and Windows unless FREEBUFF_CONFIG_DIR is set."
+
+[[path]]
+id = "chats"
+path = "{env:FREEBUFF_CONFIG_DIR|home/.config/manicode}/projects/*/chats"
+class = "user-data"
+documented = true
+note = "Per-project conversation transcripts (chat-messages.json), chat metadata, run state and debug logs (log.jsonl)."
+
+[[path]]
+id = "download-temp"
+path = "{env:FREEBUFF_CONFIG_DIR|home/.config/manicode}/.download-temp"
+class = "regenerable"
+documented = false
+note = "Temporary launcher downloads."
