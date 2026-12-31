@@ -4,7 +4,7 @@ vendor = "Mistral AI"
 docs = ["https://docs.mistral.ai/vibe/code/cli/configuration"]
 policy = "No documented cleanup."
 processes = ["vibe", "vibe.exe"]
-verified = "2026-12 from docs"
+verified = "2026-12 on Linux (Mistral Vibe 3.2.10)"
 
 [[path]]
 id = "logs"
