@@ -189,6 +189,7 @@ const BUILTIN: &[(&str, &str)] = &[
     ("nimbalyst", include_str!("../adapters/nimbalyst.toml")),
     ("emdash", include_str!("../adapters/emdash.toml")),
     ("tabnine", include_str!("../adapters/tabnine.toml")),
+    ("amazon-q", include_str!("../adapters/amazon-q.toml")),
 ];
 
 /// Built-in adapters plus any `*.toml` in the given extra directories.
@@ -710,6 +711,22 @@ mod tests {
         assert!(warnings.is_empty(), "{warnings:?}");
         let adapter = adapters.iter().find(|a| a.id == "gptme").unwrap();
         assert!(!adapter.paths.is_empty());
+    }
+
+    #[test]
+    fn amazon_q_adapter_is_built_in() {
+        let (adapters, warnings) = load(&[]);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let adapter = adapters.iter().find(|a| a.id == "amazon-q").unwrap();
+        assert!(!adapter.paths.is_empty());
+        let class = |id: &str| adapter.paths.iter().find(|p| p.id == id).unwrap().class;
+        assert_eq!(class("database"), Class::Protected);
+        assert_eq!(class("settings"), Class::Protected);
+        assert_eq!(class("bash-history"), Class::UserData);
+        assert_eq!(class("logs-runtime"), Class::Regenerable);
+        assert!(adapter.paths.iter().any(|p| p
+            .template
+            .starts_with("{env:Q_CLI_DATA_DIR|localappdata/amazon-q}/")));
     }
 
     #[test]

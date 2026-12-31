@@ -3,14 +3,14 @@
 <h1 align="center">agentdisk</h1>
 <p align="center">English | <a href="docs/README.es.md">Español</a> | <a href="docs/README.fr.md">Français</a> | <a href="docs/README.de.md">Deutsch</a> | <a href="docs/README.nl.md">Nederlands</a> | <a href="docs/README.pt-BR.md">Português (Brasil)</a> | <a href="docs/README.zh-CN.md">简体中文</a> | <a href="docs/README.ja.md">日本語</a> | <a href="docs/README.ko.md">한국어</a></p>
 <p align="center"><a href="https://laaielichter.github.io/Agentdisk/">Website</a> · <a href="https://laaielichter.github.io/Agentdisk/#install">Get agentdisk</a> · <a href="docs/clients.md">Connect your agent</a></p>
-<p align="center"><b>Disk cleanup for AI coding agents, with undo. See what Claude Code, Cursor, Codex and 40 more left on your disk,<br>check if the next worktrees still fit, and get your space back without losing work.</b></p>
+<p align="center"><b>Disk cleanup for AI coding agents, with undo. See what Claude Code, Cursor, Codex and 41 more left on your disk,<br>check if the next worktrees still fit, and get your space back without losing work.</b></p>
 <p align="center">
   <a href="https://github.com/laaielichter/Agentdisk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/laaielichter/Agentdisk/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/laaielichter/Agentdisk/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/laaielichter/Agentdisk"></a>
   <a href="LICENSE"><img alt="License: MIT or Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%7C%20Apache--2.0-blue"></a>
   <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational">
   <a href="docs/clients.md"><img alt="MCP server" src="https://img.shields.io/badge/MCP-server-8A2BE2"></a>
-  <a href="#supported-agents-and-tools"><img alt="43 agents and tools" src="https://img.shields.io/badge/agents%20and%20tools-43-2b7564"></a>
+  <a href="#supported-agents-and-tools"><img alt="44 agents and tools" src="https://img.shields.io/badge/agents%20and%20tools-44-2b7564"></a>
   <a href="https://github.com/laaielichter/Agentdisk/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/laaielichter/Agentdisk?style=social"></a>
 </p>
 <p align="center">
@@ -225,7 +225,7 @@ Claude Code · Cursor · OpenAI Codex · GitHub Copilot · Gemini CLI · Google 
 Windsurf · Kiro · OpenCode · Amp · Factory Droid · Aider · Zed · Continue · Crush · goose · Qwen Code · Kimi Code · Rovo Dev CLI ·
 gptme · Letta Code · Claude Squad · Superset · Sculptor · Nimbalyst · Emdash · Tabnine ·
 Mistral Vibe · OpenHands · OpenClaw · Hermes Agent · pi · Conductor · Vibe Kanban · Ollama · LM Studio ·
-Hugging Face cache · Godot editor · Playwright · ReversePort
+Hugging Face cache · Godot editor · Playwright · ReversePort · Amazon Q Developer CLI
 
 Each one is a small TOML file. Missing one, or a path changed? [Add an adapter](docs/adapters.md).
 
@@ -233,7 +233,7 @@ Each one is a small TOML file. Missing one, or a path changed? [Add an adapter](
 
 | | agentdisk | Disk analyzers (WizTree, dua, WinDirStat) | Build cleaners (kondo, npkill) | Agents' own cleanup |
 |---|---|---|---|---|
-| Knows which agent made a folder | Yes, 43 agents and tools | No | No | Only its own |
+| Knows which agent made a folder | Yes, 44 agents and tools | No | No | Only its own |
 | Knows what is safe to delete | Yes, with git checks | No | Build folders only | Its own data |
 | Counts hardlinked bytes once | Yes | Some do | No | — |
 | Undo | Quarantine + restore | No | No | Varies |

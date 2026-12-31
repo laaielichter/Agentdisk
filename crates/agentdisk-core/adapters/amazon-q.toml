@@ -1,0 +1,114 @@
+id = "amazon-q"
+name = "Amazon Q Developer CLI"
+vendor = "AWS"
+docs = [
+  "https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/command-line-mcp-understanding-config.html",
+  "https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/command-line-custom-agents-management.html",
+  "https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/troubleshooting-q-logs.html",
+  "https://github.com/aws/amazon-q-developer-cli/blob/main/crates/chat-cli/src/util/paths.rs",
+  "https://github.com/aws/amazon-q-developer-cli/blob/main/crates/agent/src/agent/util/directories.rs",
+]
+policy = "No automatic cleanup documented for local chats, history, agents, prompts or logs. The open-source CLI is maintained as Kiro CLI now; existing data stays until removed."
+processes = ["q", "q.exe", "qchat", "qchat.exe"]
+verified = "2026-12 from source and docs"
+
+[[path]]
+id = "database"
+path = "{env:Q_CLI_DATA_DIR|localappdata/amazon-q}/data.sqlite3"
+class = "protected"
+documented = true
+note = "SQLite database holding conversation history, settings and auth state."
+
+[[path]]
+id = "settings"
+path = "{env:Q_CLI_DATA_DIR|localappdata/amazon-q}/settings.json"
+class = "protected"
+documented = true
+
+[[path]]
+id = "global-agents"
+path = "{home}/.aws/amazonq/cli-agents"
+class = "protected"
+documented = true
+note = "Global custom agent definitions."
+
+[[path]]
+id = "prompts"
+path = "{home}/.aws/amazonq/prompts"
+class = "user-data"
+documented = true
+note = "Saved prompts available in every workspace."
+
+[[path]]
+id = "mcp-config"
+path = "{home}/.aws/amazonq/mcp.json"
+class = "protected"
+documented = true
+note = "Global MCP server configuration."
+
+[[path]]
+id = "profiles"
+path = "{home}/.aws/amazonq/profiles"
+class = "protected"
+documented = true
+note = "Legacy profiles, migrated to cli-agents on startup."
+
+[[path]]
+id = "cli-checkouts"
+path = "{home}/.aws/amazonq/cli-checkouts"
+class = "user-data"
+documented = true
+note = "Shadow git checkouts used for checkpoints and rollback."
+
+[[path]]
+id = "bash-history"
+path = "{home}/.aws/amazonq/.cli_bash_history"
+class = "user-data"
+documented = true
+note = "Commands run through the CLI shell; may contain secrets."
+
+[[path]]
+id = "global-context"
+path = "{home}/.aws/amazonq/global_context.json"
+class = "protected"
+documented = true
+note = "Context files loaded into every session."
+
+[[path]]
+id = "knowledge-bases"
+path = "{home}/.aws/amazonq/knowledge_bases"
+class = "user-data"
+documented = true
+note = "Local knowledge bases used by agents."
+
+[[path]]
+id = "logs-runtime"
+path = "{env:XDG_RUNTIME_DIR}/qlog"
+class = "regenerable"
+documented = true
+platforms = ["linux"]
+note = "CLI logs; may instead be under TMPDIR/qlog or /tmp/qlog."
+
+[[path]]
+id = "logs-tmp"
+path = "{env:TMPDIR}/qlog"
+class = "regenerable"
+documented = true
+platforms = ["macos", "linux"]
+note = "CLI logs."
+
+[[path]]
+id = "logs-tmp-fallback"
+path = "/tmp/qlog"
+class = "regenerable"
+documented = true
+platforms = ["linux"]
+note = "Fallback CLI log folder."
+
+[[path]]
+id = "logs-windows"
+path = "{env:TEMP}/qlog"
+class = "regenerable"
+documented = true
+platforms = ["windows"]
+note = "CLI logs."
