@@ -13,6 +13,7 @@ pub mod cleanup;
 pub mod compact;
 pub mod compare;
 pub mod config;
+pub mod docker;
 pub mod explain;
 pub mod fit;
 pub mod git;

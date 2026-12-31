@@ -648,6 +648,13 @@ pub fn advise(r: &Report) -> Vec<Advice> {
         });
     }
 
+    // 7b. Docker/Podman storage (images, build cache, user-data volumes).
+    if let Some(u) = crate::docker::usage() {
+        if let Some(a) = crate::docker::advice(&u) {
+            out.push(a);
+        }
+    }
+
     // 7. Copy-on-write and compression, per platform.
     let wt_total: u64 = r.worktrees.iter().map(|w| w.totals.allocated_bytes).sum();
     if cfg!(windows) {
