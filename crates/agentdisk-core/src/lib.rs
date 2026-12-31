@@ -1,13 +1,15 @@
 //! agentdisk core: measuring, agent adapters, safety rules and cleanup.
 //!
 //! Design rules:
-//! - Scanning never writes anything.
+//! - Scanning never writes to the folders it measures; its optional size
+//!   memory lives in agentdisk's own data folder.
 //! - Cleanup moves to quarantine first; deletion is a separate, later step.
 //! - Only a human in a terminal can apply a plan. The MCP server has no
 //!   tool for it.
 
 pub mod adapters;
 pub mod advise;
+pub mod cache;
 pub mod check;
 pub mod cleanup;
 pub mod compact;

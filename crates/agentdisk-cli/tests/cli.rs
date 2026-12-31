@@ -34,6 +34,23 @@ fn bin(home: &PathBuf) -> Command {
     c
 }
 
+fn age_tree(root: &Path, time: SystemTime) {
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(path) = stack.pop() {
+        if let Ok(entries) = fs::read_dir(&path) {
+            for entry in entries.flatten() {
+                let child = entry.path();
+                if entry.file_type().unwrap().is_dir() {
+                    stack.push(child);
+                } else {
+                    set_mtime(&child, time);
+                }
+            }
+        }
+        set_mtime(&path, time);
+    }
+}
+
 fn run(home: &PathBuf, args: &[&str]) -> (i32, String, String) {
     let out = bin(home).args(args).output().unwrap();
     (
@@ -692,7 +709,7 @@ fn scan_markdown_hides_home_and_escapes_pipes() {
     );
     assert_eq!(code, 0, "{out}{err}");
     assert!(
-        out.contains("| Folder | Type | In | Idle | On disk | Reclaimable | Path |"),
+        out.contains("| Folder | Type | In | Idle | On disk | Reclaimable | Measured | Path |"),
         "{out}"
     );
     assert!(out.contains(shown), "{out}");
@@ -955,6 +972,149 @@ fn size_command() {
     assert_eq!(code, 0);
     let v = agentdisk_core::json::parse(out.trim()).unwrap();
     assert_eq!(v.get("logical_bytes").unwrap().as_u64(), Some(3000));
+    fs::remove_dir_all(&h).unwrap();
+}
+
+#[test]
+fn scan_remembers_finished_builds_and_plan_ignores_the_memory() {
+    use agentdisk_core::json;
+    let h = tmp("scan-memory");
+    let projects = h.join("projects");
+    let project = projects.join("app");
+    let build = project.join("node_modules");
+    let dep = build.join("dep");
+    fs::create_dir_all(&dep).unwrap();
+    fs::write(project.join("package.json"), "{}").unwrap();
+    fs::write(project.join(".gitignore"), "node_modules/\n").unwrap();
+    fs::write(dep.join("index.js"), vec![b'x'; 4096]).unwrap();
+    let status = Command::new("git")
+        .arg("init")
+        .arg("-q")
+        .arg(&project)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let old = SystemTime::now() - Duration::from_secs(7200);
+    age_tree(&build, old);
+
+    let args = [
+        "scan",
+        "-p",
+        projects.to_str().unwrap(),
+        "--no-agents",
+        "--json",
+    ];
+    let (code, out, err) = run(&h, &args);
+    assert_eq!(code, 0, "{out}{err}");
+    let first = json::parse(&out).unwrap();
+    let build_json = |v: &json::Value| v.get("build_folders").unwrap().as_arr().unwrap()[0].clone();
+    let row = build_json(&first);
+    assert_eq!(row.get("remembered").unwrap().as_bool(), Some(false));
+    let measured_at = row.get("measured_at").unwrap().as_u64().unwrap();
+    let first_bytes = row
+        .get("totals")
+        .unwrap()
+        .get("allocated_bytes")
+        .unwrap()
+        .as_u64()
+        .unwrap();
+    assert!(h.join("agentdisk/size-cache.json").is_file());
+
+    let (code, out, err) = run(&h, &args);
+    assert_eq!(code, 0, "{out}{err}");
+    let second = json::parse(&out).unwrap();
+    let row = build_json(&second);
+    assert_eq!(row.get("remembered").unwrap().as_bool(), Some(true));
+    assert_eq!(row.get("measured_at").unwrap().as_u64(), Some(measured_at));
+    assert_eq!(
+        row.get("totals")
+            .unwrap()
+            .get("allocated_bytes")
+            .unwrap()
+            .as_u64(),
+        Some(first_bytes)
+    );
+    let (code, text, err) = run(
+        &h,
+        &["scan", "-p", projects.to_str().unwrap(), "--no-agents"],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("remembered"), "{text}");
+    assert!(text.contains("REMEMBERED SIZES"), "{text}");
+
+    // A deep change does not touch the root folder stamp: the reused number is
+    // stale, and the report says it is remembered instead of pretending fresh.
+    fs::write(dep.join("big.js"), vec![b'y'; 100_000]).unwrap();
+    let (code, out, err) = run(&h, &args);
+    assert_eq!(code, 0, "{out}{err}");
+    let stale = build_json(&json::parse(&out).unwrap());
+    assert_eq!(stale.get("remembered").unwrap().as_bool(), Some(true));
+    assert_eq!(
+        stale
+            .get("totals")
+            .unwrap()
+            .get("allocated_bytes")
+            .unwrap()
+            .as_u64(),
+        Some(first_bytes)
+    );
+
+    let fresh_args = [
+        "scan",
+        "-p",
+        projects.to_str().unwrap(),
+        "--no-agents",
+        "--json",
+        "--fresh",
+    ];
+    let (code, out, err) = run(&h, &fresh_args);
+    assert_eq!(code, 0, "{out}{err}");
+    let fresh = build_json(&json::parse(&out).unwrap());
+    assert_eq!(fresh.get("remembered").unwrap().as_bool(), Some(false));
+    let fresh_bytes = fresh
+        .get("totals")
+        .unwrap()
+        .get("allocated_bytes")
+        .unwrap()
+        .as_u64()
+        .unwrap();
+    assert!(fresh_bytes > first_bytes);
+
+    // Plan must measure fresh and use the new bytes, not the remembered ones.
+    fs::write(dep.join("big2.js"), vec![b'z'; 200_000]).unwrap();
+    let plan_args = [
+        "plan",
+        "-p",
+        projects.to_str().unwrap(),
+        "--no-agents",
+        "--no-worktrees",
+        "--no-agent-caches",
+        "--build-days",
+        "0",
+        "--json",
+    ];
+    let (code, out, err) = run(&h, &plan_args);
+    assert_eq!(code, 0, "{out}{err}");
+    let plan = json::parse(&out).unwrap();
+    let item = plan
+        .get("items")
+        .unwrap()
+        .as_arr()
+        .unwrap()
+        .iter()
+        .find(|i| {
+            i.get("path")
+                .unwrap()
+                .as_str()
+                .unwrap()
+                .ends_with("node_modules")
+        })
+        .unwrap_or_else(|| panic!("build folder not planned: {out}"));
+    let planned = item.get("bytes").unwrap().as_u64().unwrap();
+    assert!(
+        planned >= fresh_bytes + 200_000,
+        "{planned} vs {fresh_bytes}"
+    );
     fs::remove_dir_all(&h).unwrap();
 }
 

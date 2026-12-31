@@ -245,6 +245,8 @@ fn scan_options(a: &Args, cfg: &config::Config) -> Result<ScanOptions, String> {
         agents: !a.has("no-agents"),
         agent_ids: a.many("agent"),
         skip: cfg.skip_paths(),
+        cache: false,
+        fresh: false,
     })
 }
 
@@ -334,10 +336,17 @@ fn cmd_scan(rest: &[String]) -> Result<ExitCode, CliError> {
     let a = parse(
         rest,
         &valued,
-        &["json", "no-agents", "full-paths", "markdown", "save"],
+        &[
+            "json",
+            "no-agents",
+            "full-paths",
+            "markdown",
+            "save",
+            "fresh",
+        ],
     )?;
     if a.has("help") {
-        outln!("agentdisk scan [-p <dir>]... [--agent <id>]... [--json] [--markdown] [--compare <previous-scan.json>] [--top N] [--min-mb N] [--depth N] [--threads N] [--adapters <dir>] [--no-agents] [--full-paths] [--save]\n\nRead-only report of agent data, worktrees and dependency/build folders.\nWithout -p it scans agent folders only (plus `projects` from config).\n--top and --min-mb show only the biggest rows; the summary still counts everything.\n--markdown prints Markdown tables with home folders shown as ~ for sharing.\n--agent limits the report to the chosen agents; repeat it for several. Unknown ids exit 2 with the known ids.\nFolders under skip in config.toml are not entered or measured.\n--save adds the totals of this scan to the history file (see `agentdisk history`).")?;
+        outln!("agentdisk scan [-p <dir>]... [--agent <id>]... [--json] [--markdown] [--fresh] [--compare <previous-scan.json>] [--top N] [--min-mb N] [--depth N] [--threads N] [--adapters <dir>] [--no-agents] [--full-paths] [--save]\n\nRead-only report of agent data, worktrees and dependency/build folders.\nWithout -p it scans agent folders only (plus `projects` from config).\n--top and --min-mb show only the biggest rows; the summary still counts everything.\n--markdown prints Markdown tables with home folders shown as ~ for sharing.\n--agent limits the report to the chosen agents; repeat it for several. Unknown ids exit 2 with the known ids.\nFolders under skip in config.toml are not entered or measured.\nFinished build folders may reuse a remembered size from an earlier scan and are marked as remembered.\n--fresh ignores remembered sizes and measures everything again.\n--save adds the totals of this scan to the history file (see `agentdisk history`).")?;
         return Ok(ExitCode::SUCCESS);
     }
     no_positionals(&a, Some("-p"))?;
@@ -362,8 +371,10 @@ fn cmd_scan(rest: &[String]) -> Result<ExitCode, CliError> {
         min_bytes: a.num("min-mb")?.unwrap_or(0).saturating_mul(1024 * 1024),
         full_paths: full_paths(&a),
     };
-    let opts = scan_options(&a, &cfg)?;
+    let mut opts = scan_options(&a, &cfg)?;
     scan::validate_agent_ids(&opts.agent_ids, &opts.adapter_dirs)?;
+    opts.cache = previous.is_none();
+    opts.fresh = a.has("fresh");
     let progress = Progress::for_args(&a);
     let show = |d: u64, b: u64| progress.report(d, b);
     let r = scan::run_with_progress(&opts, progress.callback(&show));

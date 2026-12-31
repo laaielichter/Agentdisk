@@ -138,7 +138,7 @@ steps, a complete job example and how to gate a job with `agentdisk fit --need 2
 
 | Command | What it does | Changes disk? |
 |---|---|---|
-| `scan [-p dir] [--agent id]... [--top N] [--min-mb N] [--markdown] [--full-paths] [--compare file] [--save]` | Agent and tool data, worktrees, build folders, and changes since a saved scan. `--top` and `--min-mb` keep only the biggest rows. `--agent` shows only the chosen agents. `--markdown` prints tables with home folders as `~` for sharing. `--save` adds the totals to your history | Only `--save` writes, in agentdisk's own folder |
+| `scan [-p dir] [--agent id]... [--top N] [--min-mb N] [--full-paths] [--fresh] [--compare file] [--save]` | Agent and tool data, worktrees, build folders, and changes since a saved scan. Finished build folders may reuse a remembered size marked as remembered; `--fresh` measures them again. `--top` and `--min-mb` keep only the biggest rows. `--agent` shows only the chosen agents. `--markdown` prints tables with home folders as `~` for sharing. `--save` adds the totals to your history | Only `--save` writes, in agentdisk's own folder |
 | `history [--by week\|month] [--json]` | How disk use developed over saved scans, as a table and a small chart; per-agent totals for the latest period | No |
 | `explain <dir>` | What a folder is, who made it, may it be cleaned, and why | No |
 | `size <dir>` | Size, size on disk, freed if deleted | No |

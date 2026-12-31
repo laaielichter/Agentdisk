@@ -97,6 +97,7 @@ static COMMANDS: &[CommandSpec] = &[
             flag("--json", None, "Machine-readable output"),
             flag("--no-agents", None, "Skip agent folders"),
             flag("--full-paths", None, "Show full paths"),
+            flag("--fresh", None, "Measure build folders again"),
             takes("--agent", None, ValueKind::Arg, "Only this agent"),
             flag("--markdown", None, "Markdown tables for sharing"),
             flag("--save", None, "Add the totals to the history"),

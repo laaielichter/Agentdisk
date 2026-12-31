@@ -23,6 +23,10 @@ pub struct ScanOptions {
     pub agent_ids: Vec<String>,
     /// Folders to pass by without entering or measuring.
     pub skip: Vec<PathBuf>,
+    /// Read and update remembered build-folder measurements.
+    pub cache: bool,
+    /// Ignore existing remembered measurements, but still refresh them.
+    pub fresh: bool,
 }
 
 impl Default for ScanOptions {
@@ -35,6 +39,8 @@ impl Default for ScanOptions {
             agents: true,
             agent_ids: Vec::new(),
             skip: Vec::new(),
+            cache: false,
+            fresh: false,
         }
     }
 }
@@ -78,6 +84,10 @@ pub struct EcoItem {
     pub project: PathBuf,
     pub worktree: Option<PathBuf>,
     pub totals: Totals,
+    /// True when `totals` comes from an earlier scan's remembered measurement.
+    pub remembered: bool,
+    /// When the measurement was taken (seconds since 1970).
+    pub measured_at: u64,
 }
 
 #[derive(Debug, Default)]
@@ -423,6 +433,13 @@ pub fn run_with_progress(
         .iter()
         .map(|w| (key(&w.path), w.path.clone()))
         .collect();
+    let mut cache = opts.cache.then(|| {
+        if opts.fresh {
+            crate::cache::Cache::default()
+        } else {
+            crate::cache::Cache::load()
+        }
+    });
     let mut seen_eco = HashSet::new();
     for e in scan.eco {
         let k = key(&e.path);
@@ -443,15 +460,39 @@ pub fn run_with_progress(
             .iter()
             .find(|(wk, _)| k.starts_with(&format!("{wk}/")))
             .map(|(_, p)| p.clone());
-        let totals =
-            size::measure_with_progress(&e.path, opts.threads, progress).unwrap_or_default();
+        let cached = if opts.fresh {
+            None
+        } else {
+            cache.as_ref().and_then(|c| c.lookup(&k, &e.path))
+        };
+        let (totals, remembered, measured_at) = match cached {
+            Some(entry) => (entry.totals, true, entry.measured_at),
+            None => {
+                let measured_at = size::now_secs();
+                let totals = size::measure_with_progress(&e.path, opts.threads, progress)
+                    .unwrap_or_default();
+                if let Some(cache) = cache.as_mut() {
+                    if totals.errors == 0 {
+                        cache.remember(k.clone(), &e.path, &totals, measured_at);
+                    } else {
+                        cache.forget(&k);
+                    }
+                }
+                (totals, false, measured_at)
+            }
+        };
         report.eco.push(EcoItem {
             path: e.path,
             rule: e.rule,
             project: e.project,
             worktree,
             totals,
+            remembered,
+            measured_at,
         });
+    }
+    if let Some(cache) = cache.as_mut() {
+        cache.save(report.generated);
     }
     report
         .eco
@@ -690,6 +731,14 @@ pub fn render_view(r: &Report, view: &View) -> String {
         for p in policies {
             out.push_str(&format!("  {p}\n"));
         }
+    }
+    let remembered = r.eco.iter().filter(|e| e.remembered).count();
+    if remembered > 0 {
+        out.push_str(&format!(
+            "\nREMEMBERED SIZES\n  {remembered} build folder size(s) are from an earlier scan and may be older today.\n  Run `{} scan --fresh` to measure them again; `{} plan` always measures fresh.\n",
+            util::cmd(),
+            util::cmd()
+        ));
     }
     if !r.warnings.is_empty() {
         out.push_str("\nWARNINGS\n");
@@ -948,6 +997,7 @@ fn build_view(r: &Report, view: &View, kind: RenderKind) -> BuiltView {
             "Idle",
             "On disk",
             "Reclaimable",
+            "Measured",
             "Path",
         ],
         right: vec![3, 4, 5],
@@ -967,6 +1017,7 @@ fn build_view(r: &Report, view: &View, kind: RenderKind) -> BuiltView {
                     util::age(e.totals.idle_days(now)),
                     human(e.totals.allocated_bytes),
                     human(e.totals.reclaimable_bytes),
+                    memory_label(now, e),
                     path_cell(&e.path, 60, full_paths, kind),
                 ]
             })
@@ -1038,6 +1089,22 @@ fn markdown_omitted(omitted: Omitted) -> String {
         omitted.count,
         human(omitted.bytes)
     )
+}
+
+fn memory_label(now: u64, e: &EcoItem) -> String {
+    if !e.remembered {
+        return "now".into();
+    }
+    let age = now.saturating_sub(e.measured_at);
+    if age < 60 {
+        "remembered <1m ago".into()
+    } else if age < 3600 {
+        format!("remembered {}m ago", age / 60)
+    } else if age < 86_400 {
+        format!("remembered {}h ago", age / 3600)
+    } else {
+        format!("remembered {}d ago", age / 86_400)
+    }
 }
 
 fn totals_json(t: &Totals) -> Value {
@@ -1117,6 +1184,8 @@ pub fn to_json_view(r: &Report, view: &View) -> Value {
                 ("project", display(&e.project).into()),
                 ("worktree", e.worktree.as_ref().map(|p| display(p)).into()),
                 ("rebuild", e.rule.rebuild.into()),
+                ("remembered", e.remembered.into()),
+                ("measured_at", e.measured_at.into()),
                 ("totals", totals_json(&e.totals)),
             ])
         })
@@ -1234,6 +1303,8 @@ mod tests {
             project: PathBuf::from("fixture/project"),
             worktree,
             totals: totals(allocated_bytes, reclaimable_bytes),
+            remembered: false,
+            measured_at: 0,
         }
     }
 
@@ -1361,7 +1432,9 @@ mod tests {
 
         let md = render_markdown_view(&report, &view);
 
-        assert!(md.contains("| Folder | Type | In | Idle | On disk | Reclaimable | Path |"));
+        assert!(
+            md.contains("| Folder | Type | In | Idle | On disk | Reclaimable | Measured | Path |")
+        );
         assert!(md.contains(&shown_path.replace('|', "\\|")), "{md}");
         assert!(!md.contains(&display(&home)), "{md}");
         assert!(md.contains("|\n\n_… and 1 smaller"), "{md}");
@@ -1391,6 +1464,8 @@ mod tests {
                     project: PathBuf::from(format!("fixture/project-{n}")),
                     worktree: None,
                     totals: Totals::default(),
+                    remembered: false,
+                    measured_at: 0,
                 })
                 .collect(),
             ..Report::default()
