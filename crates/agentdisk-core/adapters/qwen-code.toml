@@ -7,7 +7,7 @@ docs = [
 ]
 policy = "general.cleanupPeriodDays (default 30) removes file history and debug logs. Clean agent-<id> worktrees older than 30 days are removed at start; worktrees you named are kept."
 processes = ["qwen", "qwen.exe"]
-verified = "2026-12 from docs"
+verified = "2026-12 on Linux (Qwen Code 0.35.1)"
 
 [[path]]
 id = "worktrees"
